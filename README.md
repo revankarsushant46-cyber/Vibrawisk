@@ -59,3 +59,13 @@ npm run build
 ```
 
 The tests cover serial packet parsing, streaming boundaries and recovery, rising-edge event counts, stale data, and recording independence. The production bundle is written to `dist/`.
+
+### Continuous verification
+
+GitHub Actions runs locked dependency installation, the Vitest suite and the
+TypeScript/Vite production build on Node 22 and 24 for every pull request and
+main-branch push. Run `npm ci --ignore-scripts`, `npm test`, and
+`npm run build` locally to reproduce these checks. They use synthetic sensor
+packets and mocked Web Serial, not a physical Arduino. Real device noise,
+calibration, browser permissions, and firmware upload remain hardware/manual
+acceptance checks before release.
