@@ -1,13 +1,42 @@
+<div align="center">
+
 # VIBRAWISK
 
-VIBRAWISK is a web dashboard for a biomimetic whisker sensor system built with piezoelectric discs and an Arduino Uno. It reads processed vibration measurements from the Arduino over USB and records labeled experiments as CSV.
+**Turn whisker vibration into an observable sensing experiment.**
+
+Biomimetic sensing laboratory for a two-channel Arduino Uno and piezoelectric rig.
+
+`React 19` · `TypeScript` · `Web Serial` · `Arduino` · `uPlot`
+
+[Try the demo](#run-locally) · [Live USB](#connect-the-arduino) · [Perception lab](#perception-lab) · [Experiments](#monitor-and-record) · [Tests](#verify)
+
+</div>
+
+---
+
+## Signal pipeline
+
+```text
+Piezo 1 (A0) ─┐
+              ├── Arduino sampling → peak / RMS + smoothing
+Piezo 2 (A1) ─┘                           │
+                                     USB / 115200 baud
+                                          │
+                     Browser serial parser + session engine
+                      ├── Live charts & event history
+                      ├── Temporal activation order
+                      ├── Relative spatial response
+                      └── Labeled experimental CSV
+```
+
+VIBRAWISK works with both real sensor summaries and explicitly labeled synthetic scenarios. The dashboard is not a fluid dynamics solver or a validated 360° direction sensor. Physical inference depends on calibration and the experimental geometry.
 
 ## Run locally
 
 Install Node.js 22.12 or later. From this project folder, run the following commands.
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
@@ -38,7 +67,19 @@ The example uses `\t` to represent tab characters. Sensor 1 maps to A0 and Senso
 - **Event history** filters the combined stream or either sensor. Event counts use observed rising edges. If the session starts during a disturbance, its history row shows the observed portion and is marked **Partial** after it ends. An interrupted event ends at the last valid reading. The table retains up to 120 events per view. Its RMS column reports the RMS from the same packet as the maximum peak in that view.
 - Choose an experiment label and select **Start recording**. Select **Stop recording** and then **CSV** to download the capture. Recording captures every channel in the stream. Each CSV row identifies its sensor and includes a UTC receipt timestamp, elapsed milliseconds, source, experiment label, all four measurements, and the original detection value. Demo exports contain `demo` in the filename and source column.
 - A recording holds up to 200,000 sensor readings, about 2 hours 47 minutes at 10 packets per second with two sensors. Export the current capture before starting a new one or reloading the page. The application keeps captures in browser memory.
-- Classification is shown as **Uncalibrated**. `src/lib/classification.ts` defines the interface for a future classifier. The sensor definition, parser, session, charts, and cards are reusable when adding inputs.
+- The verdict panel uses a firmware-reported classification when available, otherwise a simple peak-based estimate (airflow, soft touch, large disturbance). Its source is labeled. Those thresholds are heuristics, not a trained or independently validated classifier.
+
+## Perception lab
+
+Open **Perception Lab** (or `#perception-lab`) and use **Sandbox** for independent synthetic readings, or **Live USB** for actual connected sensor packets.
+
+| Mode | Meaning |
+| --- | --- |
+| Activation order | Left-to-right, right-to-left, simultaneous or uncertain from paired rising edges, with an adjustable sequencing window. The timing source is shown (Arduino clock, browser arrival time or simulation). |
+| Remote Spatial Sensing | Relative left/right RMS response. Weak, unstable or overlapping signals can yield an uncertain result rather than a region. Sandbox input controls are synthetic. |
+| Live calibration | Capture idle noise, three reference trials per whisker, then ten labeled trials for each left/center/right region. The last four per region validate the earlier six. Region estimates are enabled only for separated, validated ranges. Export the calibration JSON and repeat when the rig changes. |
+
+The two channels measure relative response and activation order; they do not independently recover absolute angle, distance, or source identity. Airflow and contact can produce similar amplitudes. Keep firmware scaling, whisker orientation and spacing fixed through each trial.
 
 ## Edit and run firmware
 
@@ -58,7 +99,7 @@ npm test
 npm run build
 ```
 
-The tests cover serial packet parsing, streaming boundaries and recovery, rising-edge event counts, stale data, and recording independence. The production bundle is written to `dist/`.
+The tests cover serial packet parsing, streaming boundaries and recovery, rising-edge event counts, stale data, recording independence, activation sequencing, and spatial calibration/relative response. The production bundle is written to `dist/`.
 
 ### Continuous verification
 
